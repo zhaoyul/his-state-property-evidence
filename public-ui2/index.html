@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>属性变化驱动界面 · HIS 挂号工作台（主题 token 取证）</title>
+<style>
+:root {
+  --el-color-primary:#409EFF;
+  --el-bg-color:#ffffff;
+  --el-bg-color-page:#f5f7fa;
+  --el-text-color-primary:#303133;
+  --el-border-color-lighter:#e4e7ed;
+  --his-font-size-body:14px;
+  --his-font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  --his-header-bg:#ffffff;
+  --his-header-text:#303133;
+  --his-sidebar-bg:#ffffff;
+  --his-sidebar-text:#606266;
+  --his-themed-menu-bg:#409EFF;
+  --his-sidebar-width:168px;
+  --his-page-max-width:none;
+}
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; }
+body { background:var(--el-bg-color-page); color:var(--el-text-color-primary); font-family:var(--his-font-family); font-size:var(--his-font-size-body); line-height:1.45; overflow:hidden; display:flex; flex-direction:column; }
+header { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:20px; padding:6px 22px; height:46px; background:#eef2f7; border-bottom:1px solid #dcdfe6; color:#303133; }
+h1 { font-size:17px; margin:0; white-space:nowrap; }
+.sub { color:#606266; font-size:12px; margin:0; }
+.propbar { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+.chip { background:#fff; border:1px solid #dcdfe6; border-radius:5px; padding:3px 8px; font:12px "DejaVu Sans Mono",monospace; color:#606266; white-space:nowrap; }
+.chip b { color:var(--el-color-primary); font-weight:700; font-size:13px; }
+.chip.bad { border-color:#f56c6c; background:#fef0f0; }
+.chip.bad b { color:#f56c6c; }
+main { position:relative; flex:1 1 auto; min-height:0; }
+#app.his-workbench { position:absolute; inset:0; }
+.overlay { position:absolute; background:var(--el-bg-color); border:1px solid var(--el-border-color-lighter); border-radius:9px; padding:10px 12px; box-shadow:0 8px 28px #0002; z-index:5; color:var(--el-text-color-primary); }
+#left { right:12px; top:12px; width:300px; max-height:calc(100% - 24px); overflow:hidden; }
+#right { left:12px; bottom:12px; width:440px; max-height:34%; overflow-y:auto; }
+#left h3,#right h2 { margin:0 0 7px; font-size:15px; color:var(--el-color-primary); }
+.kv { display:flex; justify-content:space-between; gap:7px; padding:3px 6px; border-bottom:1px solid var(--el-border-color-lighter); font:11.5px "DejaVu Sans Mono",monospace; }
+.kv span { color:#606266; word-break:break-all; }
+.kv b { color:var(--el-text-color-primary); font-weight:500; }
+.kv.chg { background:#ecf5ff; border-left:3px solid var(--el-color-primary); }
+.meta { color:#909399; font-size:11.5px; margin:5px 0; }
+#state-scroll { height:calc(100% - 50px); overflow-y:auto; }
+.step { padding:3px 5px; border-bottom:1px solid var(--el-border-color-lighter); font:11px/1.3 "DejaVu Sans Mono",monospace; }
+.step .ok { color:#16a34a; } .step .no { color:#f56c6c; }
+.big { font-size:40px; color:var(--el-color-primary); font-weight:700; margin:4px 0; }
+.box { background:#f8f8f9; border-left:3px solid var(--el-color-primary); padding:7px 9px; margin:6px 0; font-size:12.5px; }
+.box.warn { border-color:#e6a23c; background:#fdf6ec; }
+.box.bad { border-color:#f56c6c; background:#fef0f0; }
+.mono { font-family:"DejaVu Sans Mono",monospace; font-size:11px; word-break:break-all; }
+.note { color:#606266; font-size:12.5px; margin:6px 0; }
+.verdict { border-left:4px solid var(--el-color-primary); padding:8px 10px; background:#ecf5ff; margin:7px 0; font-size:12.5px; }
+.gap { border-left:4px solid #e6a23c; padding:8px 10px; background:#fdf6ec; margin:7px 0; font-size:12.5px; }
+#log-scroll { max-height:calc(34vh - 60px); overflow-y:auto; }
+#mutant-log { max-height:calc(34vh - 40px); overflow-y:auto; }
+
+/* ===== 业务流程讲解面板：State 数据变化 → 界面联动 ===== */
+#right.flow-mode { max-height:34%; width:540px; overflow-y:auto; }
+.flow-step { border-left:3px solid #dcdfe6; padding:7px 10px; margin:6px 0; background:#fafafa; border-radius:4px; }
+.flow-step.done { border-left-color:#67c23a; opacity:.72; }
+.flow-step.active { border-left-color:var(--el-color-primary); background:#ecf5ff; box-shadow:0 2px 12px #0001; }
+.flow-step .tag { font-size:11.5px; color:#606266; }
+.flow-step h3 { margin:0 0 4px; font-size:15px; color:var(--el-color-primary); }
+.flow-business { font-size:13.5px; line-height:1.55; margin:5px 0 7px; }
+.flow-cols { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.flow-col h4 { margin:3px 0; font-size:12px; color:var(--el-color-primary); }
+.flow-col div { font-size:12px; line-height:1.5; color:#303133; }
+.flow-changes { background:#f4f4f5; padding:5px 8px; border-radius:4px; font:11.5px/1.55 "DejaVu Sans Mono",monospace; margin:5px 0; }
+.flow-source { font-size:11px; color:#909399; margin-top:5px; }
+.flow-ok { color:#16a34a; font-weight:700; }
+
+/* ===== 正式版样式链镜像：Element Plus + --el-*/--his-* token ===== */
+.his-shell { height:100%; display:flex; flex-direction:column; background:var(--el-bg-color-page); }
+.his-top { height:56px; flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:0 18px; background:var(--his-header-bg); color:var(--his-header-text); border-bottom:1px solid var(--el-border-color-lighter); }
+.his-brand { font-size:19px; font-weight:600; letter-spacing:.5px; }
+.his-top-actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.style-status { height:30px; flex:0 0 auto; display:flex; align-items:center; gap:7px; padding:0 16px; background:var(--el-bg-color); border-bottom:1px solid var(--el-border-color-lighter); overflow:hidden; white-space:nowrap; }
+.style-title { font-size:11px; font-weight:600; color:#909399; }
+.style-chip { font-size:10.5px; padding:2px 7px; border-radius:3px; background:#f4f4f5; border:1px solid #e9e9eb; color:#606266; }
+.his-body { flex:1 1 auto; display:flex; min-height:0; }
+.his-nav { width:var(--his-sidebar-width); flex:0 0 var(--his-sidebar-width); background:var(--his-sidebar-bg); color:var(--his-sidebar-text); border-right:1px solid var(--el-border-color-lighter); padding:12px 8px; overflow:hidden; }
+.nav-title { font-size:11px; color:#909399; padding:4px 10px 10px; letter-spacing:1px; }
+.nav-item { padding:9px 11px; border-radius:5px; font-size:13.5px; cursor:pointer; margin-bottom:3px; white-space:nowrap; }
+.nav-item.active { background:var(--el-color-primary); color:#fff; }
+.nav-item.muted { color:#c0c4cc; }
+html.sidebar-collapsed .nav-label { display:none; }
+.nav-sep { height:1px; background:var(--el-border-color-lighter); margin:10px 6px; }
+.nav-foot { margin-top:20px; font-size:11px; color:#909399; }
+.his-main { flex:1; min-width:0; max-width:var(--his-page-max-width); display:flex; flex-direction:column; }
+.his-tabs { height:42px; flex:0 0 auto; display:flex; align-items:center; gap:6px; padding:0 14px; background:var(--el-bg-color); border-bottom:1px solid var(--el-border-color-lighter); }
+.tab-item { padding:8px 14px; font-size:13px; color:#606266; cursor:pointer; border-radius:5px 5px 0 0; }
+.tab-item.active { color:var(--el-color-primary); border-bottom:2px solid var(--el-color-primary); }
+.tab-spacer { flex:1; }
+.crumb { font-size:11.5px; color:#909399; }
+.dashboard { flex:1; min-height:0; display:grid; grid-template-columns:1.3fr 1fr; grid-template-rows:1.12fr 1fr; gap:10px; padding:10px; overflow:hidden; }
+.panel { background:var(--el-bg-color); color:var(--el-text-color-primary); border:1px solid var(--el-border-color-lighter); border-radius:8px; padding:9px 11px; overflow:auto; }
+.panel.focus { border-color:var(--el-color-primary); box-shadow:inset 0 0 0 1px var(--el-color-primary); }
+.panel-records { grid-column:1 / 3; grid-row:1; }
+.panel-reception { grid-column:1; grid-row:2; }
+.panel-scheduling { grid-column:2; grid-row:2; }
+.panel-head { display:flex; align-items:center; gap:10px; padding-bottom:7px; border-bottom:1px solid var(--el-border-color-lighter); font-size:14px; }
+.badge { font-size:10.5px; padding:2px 7px; background:var(--el-color-primary); color:#fff; border-radius:10px; cursor:pointer; }
+.kpi-row { display:flex; justify-content:space-between; align-items:center; margin:7px 0; font-size:13px; color:#606266; }
+.kpi-tag { font-size:10.5px; color:#909399; }
+.filters { display:flex; align-items:flex-end; gap:9px; flex-wrap:wrap; margin:7px 0; }
+.field { color:#606266; font-size:12px; display:flex; flex-direction:column; gap:3px; }
+.field input,.field select { min-width:200px; padding:6px 8px; background:var(--el-bg-color); color:var(--el-text-color-primary); border:1px solid #dcdfe6; border-radius:5px; font-size:var(--his-font-size-body); }
+.field select { min-width:140px; }
+.hint { color:#909399; font-size:11px; }
+.pager { color:#606266; padding-bottom:6px; font-size:12px; }
+.btn { padding:6px 11px; background:var(--el-bg-color); color:var(--el-text-color-primary); border:1px solid var(--el-border-color-lighter); border-radius:5px; cursor:pointer; font-size:12.5px; }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+.btn.primary { background:var(--el-color-primary); border-color:var(--el-color-primary); color:#fff; }
+.btn.warn { background:#fdf6ec; border-color:#e6a23c; color:#b88230; }
+.warntext { color:#e6a23c; font-size:12px; }
+table { width:100%; border-collapse:collapse; }
+th,td { text-align:left; padding:6px 9px; border-bottom:1px solid var(--el-border-color-lighter); font-size:var(--his-font-size-body); }
+th { color:#909399; font-weight:500; background:var(--el-bg-color); }
+tr.sel td { box-shadow:inset 3px 0 0 var(--el-color-primary); background:#f5f7fa; }
+td.empty { text-align:center; color:#909399; }
+#detail,#schedule,#sched-state { margin-top:7px; padding:7px 9px; background:#f8f8f9; border-radius:5px; color:#606266; font-size:var(--his-font-size-body); }
+#sched-state { font-family:"DejaVu Sans Mono",monospace; color:var(--el-color-primary); }
+.tab { background:var(--el-color-primary); color:#fff; padding:5px 11px; border-radius:5px; font-size:12px; }
+.picks { display:flex; gap:7px; margin:8px 0; }
+.queue { margin:8px 0; }
+.queue-row { display:flex; align-items:center; gap:9px; padding:5px 0; border-bottom:1px solid var(--el-border-color-lighter); font-size:var(--his-font-size-body); }
+.queue-id { font-family:"DejaVu Sans Mono",monospace; color:var(--el-color-primary); }
+.queue-name { flex:1; color:#606266; }
+.queue-seats { font-size:11px; color:#909399; }
+.queue-row.on { background:var(--el-bg-color-page); box-shadow:inset 3px 0 0 var(--el-color-primary); }
+.slot-head { font-size:11.5px; color:#909399; margin:8px 0 3px; }
+.slot-head b { color:var(--el-color-primary); }
+#slot-board { font-size:11px; color:#606266; }
+.slot-bars { margin:5px 0; }
+.slot-row { display:flex; align-items:center; gap:7px; font-size:11px; padding:2px 0; }
+.slot-row.on .slot-id { color:var(--el-color-primary); font-weight:600; }
+.slot-row.muted { opacity:.55; }
+.slot-id { width:52px; font-family:"DejaVu Sans Mono",monospace; }
+.slot-count { width:34px; font-family:"DejaVu Sans Mono",monospace; }
+.slot-bar { flex:1; height:6px; background:#e4e7ed; border-radius:3px; overflow:hidden; }
+.slot-bar i { display:block; height:100%; background:var(--el-color-primary); }
+.slot-left { width:30px; text-align:right; color:#606266; }
+.slot-suspend { color:#f56c6c; font-size:10px; }
+.slot-msg { font-size:11.5px; color:var(--el-color-primary); background:var(--el-bg-color-page); padding:4px 7px; border-radius:4px; }
+.slot-controls { display:flex; gap:5px; margin-top:6px; align-items:center; }
+.slot-controls select { padding:4px 6px; font-size:11px; background:var(--el-bg-color); color:var(--el-text-color-primary); border:1px solid var(--el-border-color-lighter); border-radius:4px; }
+.slot-controls .btn { padding:4px 8px; font-size:11px; }
+html.dark .slot-bar { background:#3a3a3a; }
+.calendar { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; margin:8px 0; }
+.cal-cell { background:#fafafa; border:1px solid var(--el-border-color-lighter); border-radius:5px; padding:4px; text-align:center; }
+.cal-day { font-size:10.5px; color:#909399; }
+.cal-slot { font:10.5px "DejaVu Sans Mono",monospace; padding:3px; margin-top:3px; background:#f4f4f5; border-radius:3px; color:#909399; }
+.cal-slot.on { background:var(--el-color-primary); color:#fff; }
+.global-error { position:absolute; left:50%; top:96px; transform:translateX(-50%); z-index:9; background:#fef0f0; border:1px solid #f56c6c; color:#c45656; padding:8px 16px; border-radius:6px; font-size:13px; }
+.dialog { position:absolute; inset:0; background:#0006; display:flex; align-items:center; justify-content:center; z-index:10; }
+.dialog-card { background:var(--el-bg-color); border:1px solid var(--el-color-primary); border-radius:9px; padding:22px 26px; width:430px; }
+.dialog-card h3 { margin:0 0 8px; font-size:19px; }
+.dialog-card p { font-size:14px; }
+html.dark .style-chip,html.dark .cal-cell { background:#2b2b2b; }
+html[data-multi-tab="false"] .his-tabs { display:none; }
+html.color-weak body { filter:saturate(.35) contrast(.92); }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>属性变化驱动界面 · HIS 挂号工作台</h1><div class="sub">业务 State 与主题偏好 State 同时驱动宏观界面 · token 名对齐正式版 Element Plus / @iamos/theme</div></div>
+  <div id="propbar" class="propbar"></div>
+</header>
+<main>
+  <div id="app" class="his-workbench"></div>
+  <aside id="left" class="overlay"></aside>
+  <aside id="right" class="overlay"></aside>
+</main>
+<script src="ui2-bundle.js"></script>
+<script>
+const left = document.getElementById('left');
+const right = document.getElementById('right');
+const propbar = document.getElementById('propbar');
+const mode = location.hash.slice(1) || 'intro';
+const params = new URLSearchParams(location.search);
+const ready = value => { window.__UI2_EVIDENCE__ = Object.assign({ ready: true }, value); };
+const PROPS = ['P1','P2','P3','P4','P5','P6'];
+const LABELS = {P1:'字段↔控件',P2:'表格派生',P3:'首值语义',P4:'清理隔离',P5:'权限锁',P6:'跨视图契约'};
+const STYLE_PROPS = ['S1','S2','S3','S4','S5','S6'];
+const STYLE_LABELS = {S1:'token 与偏好一致',S2:'一处 token 全局联动',S3:'主题类切换',S4:'字号驱动控件',S5:'侧栏折叠驱动',S6:'样式不改业务 State'};
+const BOOK_PROPS = ['B1','B2','B3','B4','B5','B6'];
+const BOOK_LABELS = {B1:'号源不超卖',B2:'剩余号源守恒',B3:'重复预约幂等',B4:'停诊不可约',B5:'退号释放号源',B6:'满号拒绝且排班引用一致'};
+const counts = Object.fromEntries([...PROPS,...STYLE_PROPS,...BOOK_PROPS].map(p => [p, { ok: 0, bad: 0 }]));
+let previousFields = {};
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function updatePropBar() {
+  propbar.innerHTML = PROPS.map(p => `<div class="chip ${counts[p].bad ? 'bad' : ''}" title="${LABELS[p]}">${p} <b>${counts[p].ok}</b>${counts[p].bad ? ` ✗${counts[p].bad}` : ''}</div>`).join('')
+    + `<span style="width:1px;background:#dcdfe6"></span>`
+    + STYLE_PROPS.map(p => `<div class="chip ${counts[p].bad ? 'bad' : ''}" title="${STYLE_LABELS[p]}">${p} <b>${counts[p].ok}</b>${counts[p].bad ? ` ✗${counts[p].bad}` : ''}</div>`).join('')
+    + `<span style="width:1px;background:#dcdfe6"></span>`
+    + BOOK_PROPS.map(p => `<div class="chip ${counts[p].bad ? 'bad' : ''}" title="${BOOK_LABELS[p]}">${p} <b>${counts[p].ok}</b>${counts[p].bad ? ` ✗${counts[p].bad}` : ''}</div>`).join('');
+}
+
+function renderState(snap) {
+  const fields = snap ? snap.fields : {};
+  const entries = Object.entries(fields);
+  const html = entries.length
+    ? entries.map(([k,v]) => {
+        const chg = Object.hasOwn(previousFields,k) && previousFields[k] !== v ? ' chg' : '';
+        return `<div class="kv${chg}"><span>${esc(k)}</span><b>${esc(JSON.stringify(v))}</b></div>`;
+      }).join('')
+    : `<div class="meta">字段尚未注册</div>`;
+  previousFields = { ...fields };
+  const reception = snap && snap.reception ? `${snap.reception.scheduleId || '空'} / ${snap.reception.bookingId || '空'}` : '无';
+  const pref = snap && snap.style ? snap.style.preferences : null;
+  return `<h3>State Inspector</h3><div class="meta">身份 ${snap ? snap.identity : '-'} · 焦点 ${snap ? snap.view : '-'} · activities ${snap ? snap.activities : 0}</div>
+    <div id="state-scroll">${html}<div class="kv"><span>reception</span><b>${esc(reception)}</b></div>
+    <div class="kv"><span>blocked</span><b>${snap ? snap.blocked : false}</b></div>
+    ${pref ? `<div class="kv chg"><span>visualStyle</span><b>${esc(pref.visualStyle)}</b></div><div class="kv"><span>primaryColor</span><b>${esc(pref.primaryColor)}</b></div><div class="kv"><span>fontSize</span><b>${pref.fontSize}px</b></div><div class="kv"><span>layout</span><b>${esc(pref.layout)}</b></div>` : ''}</div>`;
+}
+
+function pushStep(step, container) {
+  for (const c of step.checks) counts[c.name] ? (c.ok ? counts[c.name].ok++ : counts[c.name].bad++) : null;
+  const row = document.createElement('div');
+  row.className = 'step';
+  row.innerHTML = `<span class="${step.ok ? 'ok' : 'no'}">${step.ok ? 'PASS' : 'FAIL'}</span> ${esc(step.op)} · keyword=${esc(step.keyword || '空')}`;
+  container.appendChild(row);
+  container.scrollTop = container.scrollHeight;
+  updatePropBar();
+}
+
+function appendBookingState(snap) {
+  const scroll = document.getElementById('state-scroll');
+  if (!scroll || !snap) return;
+  const total = Object.values(snap.booking.slots).reduce((n, s) => n + Math.max(0, s.total - s.booked.length), 0);
+  const rows = Object.values(snap.booking.slots).map(s =>
+    `<div class="kv"><span>号源 ${s.id}${s.suspended ? ' 停诊' : ''}</span><b>已约 ${s.booked.length}/${s.total} · 余 ${Math.max(0, s.total - s.booked.length)}</b></div>`).join('');
+  scroll.insertAdjacentHTML('beforeend', rows
+    + `<div class="kv chg"><span>全院余号</span><b>${total}</b></div>`
+    + `<div class="kv"><span>业务回显</span><b>${esc(snap.booking.message)}</b></div>`);
+}
+
+function renderFlowCard(step, active) {
+  if (!active) return `<div class="flow-step done"><span class="tag">${step.id} · ${esc(step.title)} · ${step.ok ? '✓' : '✗'} · ${step.changes.length} 处真实数据变化</span></div>`;
+  return `<div class="flow-step active">
+    <h3>${step.id} · ${esc(step.title)} <span class="flow-ok">${step.ok ? 'PASS' : 'FAIL'}</span></h3>
+    <div class="tag">业务动作：${step.actions.map(esc).join(' → ')}</div>
+    <div class="flow-business">${esc(step.business)}</div>
+    <div class="flow-cols">
+      <div class="flow-col"><h4>驱动这个业务的数据变化（snapshot 实测）</h4><div class="flow-changes">${step.changes.map(esc).join('<br>')}</div></div>
+      <div class="flow-col"><h4>讲解对应的 State 数据</h4><div class="flow-changes">${step.data.map(esc).join('<br>')}</div>
+        <h4>界面联动点</h4><div>${step.ui.map(esc).join('<br>')}</div></div>
+    </div>
+    <div class="flow-source">源码锚点：${esc(step.source)}</div>
+  </div>`;
+}
+
+function refreshFlowState() {
+  const snap = window.__UI2__.snapshot();
+  left.innerHTML = renderState(snap);
+  appendBookingState(snap);
+}
+
+updatePropBar();
+
+if (mode === 'flow') {
+  right.classList.add('flow-mode');
+  refreshFlowState();
+  right.innerHTML = `<h2>State 驱动业务全流程</h2>
+    <div class="meta">检索 → 预约 → 去重 → 满号 → 停诊 → 退号 → 换排班接诊 · 7 步</div>
+    <div id="flow-steps"></div>`;
+  const box = document.getElementById('flow-steps');
+  const seen = [];
+  UI2Evidence.runBusinessFlow(step => {
+    seen.push(step);
+    box.innerHTML = seen.map((s, i) => renderFlowCard(s, i === seen.length - 1)).join('');
+    box.lastElementChild.scrollIntoView({ block: 'nearest' });
+    refreshFlowState();
+  }).then(summary => {
+    box.insertAdjacentHTML('beforeend', `<div class="verdict">${summary.passed} / ${summary.total} 步按业务规则执行，每一步都有真实 State → DOM 变化。</div>`);
+    ready({ mode: 'flow', summary });
+  }).catch(error => ready({ mode: 'flow', error: String(error) }));
+} else if (mode === 'intro') {
+  left.innerHTML = renderState(window.__UI2__.snapshot());
+  right.innerHTML = `<h2>样式也是属性</h2>
+    <div class="box">差异根因：取证页自建深色 CSS 与原生 DOM；正式版走 Element Plus + @iamos/theme 的 --el-*/--his-* token + @iamos/his-ui。</div>
+    <div class="note">这里把正式版 main-app/src/stores/app.ts 的 preferences（风格/主题色/字号/布局/侧栏）作为样式属性接入，界面颜色、字号、宽度全部从同名 token 派生。</div>
+    <div class="box">S1 token 一致 · S2 一处变化全局联动 · S3 主题类切换 · S4 字号驱动 · S5 侧栏折叠 · S6 样式不改业务 State。</div>
+    <div class="box">还有一层 HIS 业务属性 B1–B6：号源不超卖、剩余守恒、重复预约幂等、停诊不可约、退号释放、满号拒绝且排班引用一致。</div>
+    <div class="box warn">生成器接下来分别改业务字段、主题偏好和号源操作，观察整块工作台随之变化。</div>`;
+  ready({ mode: 'intro' });
+} else if (mode === 'run') {
+  left.innerHTML = renderState(window.__UI2__.snapshot());
+  right.innerHTML = `<h2>随机探索</h2><div class="meta" id="run-meta">运行中…</div><div id="log-scroll"></div>`;
+  const log = document.getElementById('log-scroll');
+  UI2Evidence.runNormal(step => {
+    pushStep(step, log);
+    left.innerHTML = renderState(window.__UI2__.snapshot());
+  }).then(summary => {
+    document.getElementById('run-meta').textContent = `${summary.passed} / ${summary.total} 步通过 · seed ${summary.seed}`;
+    ready({ mode: 'run', summary });
+  }).catch(error => ready({ mode: 'run', error: String(error) }));
+} else if (mode === 'mutant') {
+  left.innerHTML = renderState(window.__UI2__.snapshot());
+  right.innerHTML = `<h2>变异注入与自动缩小</h2><div id="mutant-log"></div>`;
+  const log = document.getElementById('mutant-log');
+  UI2Evidence.runMutant(event => {
+    if (event.phase === 'shrink') {
+      log.innerHTML += `<div class="box">fast-check 跑了 ${event.numRuns} 次（含缩小重试），shrink ${event.numShrinks} 次</div>
+        <div class="box bad">最小反例：<span class="mono">${esc(JSON.stringify(event.counterexample))}</span></div>
+        <div class="meta">shrink 路径 ${esc(event.path)}</div>`;
+      counts.P4.bad++;
+      updatePropBar();
+    } else {
+      log.innerHTML += `<div class="box ${event.impl === 'mutant' ? 'bad' : ''}">${event.impl === 'mutant' ? '变异实现' : '真实实现'}重放：keyword=<b>${esc(event.keyword)}</b> · ${event.ok ? 'P4 通过' : 'P4 失败（旧筛选回显）'}</div>`;
+    }
+    left.innerHTML = renderState(window.__UI2__.snapshot());
+  }).then(result => ready({ mode: 'mutant', result })).catch(error => ready({ mode: 'mutant', error: String(error) }));
+} else if (mode === 'style') {
+  left.innerHTML = renderState(window.__UI2__.snapshot());
+  right.innerHTML = `<h2>样式属性驱动界面</h2><div class="meta" id="style-meta">运行中…</div><div id="log-scroll"></div>`;
+  const log = document.getElementById('log-scroll');
+  UI2Evidence.runStyle(step => {
+    pushStep(step, log);
+    left.innerHTML = renderState(window.__UI2__.snapshot());
+  }).then(summary => {
+    document.getElementById('style-meta').textContent = `${summary.passed} / ${summary.total} 步通过 · seed ${summary.seed} · ${summary.properties.length} 条样式属性`;
+    ready({ mode: 'style', summary });
+  }).catch(error => ready({ mode: 'style', error: String(error) }));
+} else if (mode === 'booking') {
+  left.innerHTML = renderState(window.__UI2__.snapshot());
+  right.innerHTML = `<h2>号源业务属性 · B1–B6</h2><div class="meta" id="book-meta">运行中…</div><div id="log-scroll"></div>`;
+  const log = document.getElementById('log-scroll');
+  UI2Evidence.runBooking(step => {
+    pushStep(step, log);
+    left.innerHTML = renderState(window.__UI2__.snapshot());
+  }).then(summary => {
+    document.getElementById('book-meta').textContent = `${summary.passed} / ${summary.total} 步通过 · seed ${summary.seed} · ${summary.properties.length} 条业务规则`;
+    ready({ mode: 'booking', summary });
+  }).catch(error => ready({ mode: 'booking', error: String(error) }));
+} else {
+  let summary = null, mutant = null, style = null, booking = null;
+  try { summary = JSON.parse(decodeURIComponent(params.get('summary') || 'null')); } catch (e) {}
+  try { mutant = JSON.parse(decodeURIComponent(params.get('mutant') || 'null')); } catch (e) {}
+  try { style = JSON.parse(decodeURIComponent(params.get('style') || 'null')); } catch (e) {}
+  try { booking = JSON.parse(decodeURIComponent(params.get('booking') || 'null')); } catch (e) {}
+  left.innerHTML = renderState(window.__UI2__.snapshot());
+  right.innerHTML = `<h2>结论</h2>
+    <div class="big">${summary ? summary.passed + ' / ' + summary.total : '-'}</div>
+    <div class="verdict">字段属性 ${summary ? summary.passed + ' / ' + summary.total : '-'}、样式属性 ${style ? style.passed + ' / ' + style.total : '-'}、号源业务属性 ${booking ? booking.passed + ' / ' + booking.total : '-'} 全部通过。变异实现被缩小到 ${mutant && mutant.shrink ? mutant.shrink.counterexample.length : '-'} 步反例，真实实现同序列通过。</div>
+    <div class="gap">边界：变异只在取证副本；token 名对齐正式版但共享主题包不在快照内，号源容量为取证数据。取证页不是生产页面。</div>`;
+  ready({ mode: 'verdict', summary, mutant, style, booking });
+}
+</script>
+</body>
+</html>

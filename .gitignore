@@ -1,0 +1,11 @@
+node_modules/
+coverage/
+.venv/
+private/
+private-ui/
+private-ui2/
+tts/
+final-ui-video/
+*.local
+.mimo_key
+.DS_Store

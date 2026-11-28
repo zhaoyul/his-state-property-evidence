@@ -1,0 +1,26 @@
+{
+  "scope": "挂号工作台状态抽取改动（2026-11-28 agent-decisions.md 第10行）",
+  "sources": [
+    "packages/app-his/src/stores/registration/workspace.ts",
+    "packages/app-his/src/stores/registration/workflow-state.ts",
+    "packages/app-his/src/registration/pages/Workspace.vue",
+    "packages/app-his/src/registration/tests/workflow-state.test.ts",
+    "packages/app-his/src/registration/tests/workflow-workspace.test.ts"
+  ],
+  "runner": "fast-check sampled generators executed in Chromium against the real source bundle",
+  "seed": 20261128,
+  "total": 40,
+  "passed": 40,
+  "failed": 0,
+  "properties": [
+    "字段首值 / 实例隔离 / clear 后迟到写入无效",
+    "阻断器 / 离页守卫随组件注册与卸载",
+    "Pinia 工作台 open / close 身份隔离"
+  ],
+  "scenes": [
+    "scene-01.webm",
+    "scene-02.webm",
+    "scene-03.webm"
+  ],
+  "recordVersion": "2026-11-28 sandbox snapshot; source files unmodified"
+}

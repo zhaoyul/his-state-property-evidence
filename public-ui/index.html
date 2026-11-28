@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State 驱动界面验证</title>
+<style>
+:root { --bg:#0a111b; --panel:#122132; --line:#244158; --ink:#eaf4f8; --dim:#9bb5c8; --accent:#38d7b1; --bad:#ff8a8a; --warn:#f2c078; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Noto Sans CJK SC","Noto Sans CJK JP",sans-serif; padding:20px 24px; }
+h1 { font-size:27px; margin:0 0 3px; }
+.sub { color:var(--dim); font-size:14px; margin-bottom:16px; }
+.grid { display:grid; grid-template-columns:430px 1fr; gap:20px; height:calc(100vh - 105px); }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; overflow:hidden; }
+h2 { font-size:18px; color:var(--accent); margin:0 0 10px; }
+.note { color:#d3e5ef; font-size:14px; margin:8px 0; }
+.bind { background:#0b1a28; border-left:3px solid var(--accent); padding:6px 9px; margin:6px 0; font:13px/1.4 "DejaVu Sans Mono",monospace; color:#a9ead9; }
+#log { height:calc(100% - 210px); overflow:hidden; border-top:1px solid var(--line); padding-top:8px; }
+.step { padding:5px 7px; border-bottom:1px solid #1d3448; font:12.5px/1.4 "DejaVu Sans Mono",monospace; }
+.step .ok { color:var(--accent); } .step .no { color:var(--bad); }
+.headline { font-size:40px; color:var(--accent); font-weight:700; }
+.verdict { border-left:4px solid var(--accent); padding:10px 12px; background:#0d2130; margin:10px 0; }
+.gap { border-left:4px solid var(--warn); padding:10px 12px; background:#2a2419; margin:10px 0; }
+.workbench { background:#0e1c2a; border:1px solid var(--line); border-radius:10px; padding:14px; height:100%; position:relative; }
+.tabs { display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--line); padding-bottom:10px; }
+.tab { background:#162c40; color:#cfe3ee; border:1px solid var(--line); border-radius:6px; padding:7px 16px; font-size:14px; }
+.tab.active { background:#1c6070; color:#fff; border-color:#38d7b1; }
+.tab:disabled { opacity:.42; cursor:not-allowed; }
+.tab-note { color:var(--warn); font-size:13px; }
+.identity { margin-left:auto; color:var(--accent); font:13px "DejaVu Sans Mono",monospace; }
+.error { margin-top:10px; padding:8px 12px; background:#4a2020; border:1px solid #ff8a8a; color:#ffd9d9; border-radius:6px; }
+.filters { display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; margin:14px 0; }
+.field { color:var(--dim); font-size:13px; display:flex; flex-direction:column; gap:4px; }
+.field input { width:230px; padding:8px 10px; background:#0a1725; color:var(--ink); border:1px solid var(--line); border-radius:6px; font-size:15px; }
+.btn { padding:8px 12px; background:#193247; color:#dcecf4; border:1px solid var(--line); border-radius:6px; cursor:pointer; font-size:13px; }
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+.btn.primary { background:#17685f; border-color:#38d7b1; color:#fff; }
+.btn.warn { background:#5a3520; border-color:#f2c078; color:#ffe9c9; }
+.pager { color:var(--dim); font-size:13px; padding-bottom:8px; }
+table { width:100%; border-collapse:collapse; }
+th, td { text-align:left; padding:9px 10px; border-bottom:1px solid #1d3448; font-size:14px; }
+th { color:var(--dim); font-weight:500; }
+tr.selected td { background:#173f4a; color:#a9ead9; }
+tr td.empty { text-align:center; color:var(--dim); }
+.selected-bar { margin-top:12px; padding:8px 10px; background:#0b1c2b; border-radius:6px; color:#bfe8dd; }
+.busy { margin-top:8px; color:var(--warn); }
+.dialog { position:absolute; inset:0; background:#06101acc; display:flex; align-items:center; justify-content:center; }
+.dialog-card { background:#132a3c; border:1px solid var(--accent); border-radius:10px; padding:22px 26px; width:420px; }
+.dialog-card h3 { margin:0 0 10px; }
+.mono { font-family:"DejaVu Sans Mono",monospace; color:#9fe6d3; }
+</style>
+</head>
+<body>
+<h1>真实界面 · State 驱动变化</h1>
+<div class="sub">界面直接绑定 createWorkflowState / useWorkflowRef；右侧是真实 DOM，左侧记录生成器操作与界面断言。</div>
+<div class="grid">
+  <section class="card">
+    <div id="left-content"></div>
+    <div id="log"></div>
+  </section>
+  <section class="card"><div id="app"></div></section>
+</div>
+<script src="ui-bundle.js"></script>
+<script>
+const left = document.getElementById('left-content');
+const log = document.getElementById('log');
+const mode = location.hash.slice(1) || 'intro';
+const ready = value => { window.__UI_EVIDENCE__ = Object.assign({ ready: true }, value); };
+function bindings() {
+  left.innerHTML = `<h2>状态 → 界面绑定</h2>
+    <div class="bind">records.keyword → 检索框 + 表格行</div>
+    <div class="bind">records.pageNo → 分页</div>
+    <div class="bind">records.selectedPatientId → 详情栏</div>
+    <div class="bind">useWorkflowActivity → 办理弹窗 / 页签锁定</div>
+    <div class="bind">store.open/close → 身份切换与清理</div>`;
+}
+if (mode === 'intro') {
+  bindings();
+  left.insertAdjacentHTML('beforeend', `<div class="note">接下来直接在界面上输入关键字、翻页、选择行，观察 DOM 随 State 变化。</div>`);
+  ready({ mode: 'intro' });
+} else if (mode === 'run') {
+  bindings();
+  UIEvidence.runUI(step => {
+    const row = document.createElement('div');
+    row.className = 'step';
+    row.innerHTML = `<span class="${step.ok ? 'ok' : 'no'}">${step.ok ? 'PASS' : 'FAIL'}</span> ${step.visible} · ${step.detail}`;
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+  }).then(summary => {
+    const head = document.createElement('div');
+    head.className = 'headline';
+    head.textContent = `${summary.passed} / ${summary.total}`;
+    log.appendChild(head);
+    ready({ mode: 'run', summary });
+  }).catch(error => ready({ mode: 'run', error: String(error) }));
+} else {
+  bindings();
+  let summary = null;
+  try { summary = JSON.parse(decodeURIComponent(new URLSearchParams(location.search).get('summary') || 'null')); } catch (e) {}
+  left.insertAdjacentHTML('beforeend', summary
+    ? `<div class="headline">${summary.passed} / ${summary.total}</div>
+       <div class="verdict">State 变化确实驱动了真实界面变化：筛选、分页、选择、办理弹窗、身份切换和权限失效都可见。</div>
+       <div class="gap">边界：这是绑定真实状态模块的界面取证，不是完整 HIS 生产页面验收。</div>`
+    : `<div class="gap">没有收到运行汇总。</div>`);
+  ready({ mode: 'verdict', summary });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "name": "his-state-property-evidence",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "挂号工作台 State 抽取改动的属性驱动回归与取证视频",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "build:ui": "node scripts/build-ui.mjs",
+    "record:ui": "node scripts/record-ui.mjs",
+    "build:ui2": "node scripts/build-ui2.mjs",
+    "record:ui2": "node scripts/record-ui2.mjs"
+  },
+  "dependencies": {
+    "pinia": "^4.1.0",
+    "vue": "^3.5.46"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^4.0.0",
+    "esbuild": "^0.28.2",
+    "fast-check": "^4.11.0",
+    "jsdom": "^27.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}

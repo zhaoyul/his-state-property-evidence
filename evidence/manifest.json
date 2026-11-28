@@ -1,0 +1,32 @@
+{
+  "title": "挂号工作台 State 属性驱动验证",
+  "scenes": [
+    {
+      "title": "范围与被测源码",
+      "capture": "private/scene-01.webm",
+      "lines": [
+        {"text": "只评估挂号工作台的状态抽取改动。", "audio": "tts/s1-1.wav", "start": 0.6},
+        {"text": "Pinia 保管筛选与对象引用，页面实例负责释放。", "audio": "tts/s1-2.wav", "start": 5.0},
+        {"text": "现在验证三条关键不变式。", "audio": "tts/s1-3.wav", "start": 10.6}
+      ]
+    },
+    {
+      "title": "随机用例执行",
+      "capture": "private/scene-02.webm",
+      "lines": [
+        {"text": "随机生成字段写入、身份标识和守卫结果。", "audio": "tts/s2-1.wav", "start": 0.6},
+        {"text": "每条用例都调用真实源码，断言状态边界。", "audio": "tts/s2-2.wav", "start": 5.4},
+        {"text": "四十组随机操作全部通过，没有串台。", "audio": "tts/s2-3.wav", "start": 10.2}
+      ]
+    },
+    {
+      "title": "结果与点评",
+      "capture": "private/scene-03.webm",
+      "lines": [
+        {"text": "结论是，状态隔离和生命周期设计扎实。", "audio": "tts/s3-1.wav", "start": 0.6},
+        {"text": "缺口是生成器还没进入仓库测试。", "audio": "tts/s3-2.wav", "start": 5.6},
+        {"text": "建议固化成门禁，再补前端界面录制。", "audio": "tts/s3-3.wav", "start": 9.8}
+      ]
+    }
+  ]
+}

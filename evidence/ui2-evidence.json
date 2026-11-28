@@ -1,0 +1,220 @@
+{
+  "scope": "挂号工作台 State：挂号全流程 → 字段/样式/号源三层属性驱动宏观界面 + 变异缩小",
+  "runner": "先重放检索→预约→去重→满号→停诊→退号→换排班 7 步业务流；再以 fast-check 随机操作驱动真实 DOM，字段 P1–P6、样式 S1–S6、号源 B1–B6 逐条断言",
+  "flow": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "steps": [
+      {
+        "id": "F1",
+        "title": "检索就诊人",
+        "actions": [
+          "检索「张伟」"
+        ],
+        "changes": [
+          "records.keyword: \"\" → \"张伟\""
+        ],
+        "ui": [
+          "挂号记录表格 8 行 → 1 行",
+          "KPI 与分页统计同步",
+          "检索框回显 State 值"
+        ],
+        "source": "workflow-state.ts field() 首值语义 / workspace.ts records",
+        "ok": true
+      },
+      {
+        "id": "F2",
+        "title": "办理预约：张伟 → 王医生普通号",
+        "actions": [
+          "选中 P001",
+          "SCH-1 预约 P001"
+        ],
+        "changes": [
+          "records.selectedPatientId: \"\" → \"P001\"",
+          "suspensions.scheduleId: \"\" → \"SCH-1\"",
+          "reception: / → SCH-1/BK-1",
+          "SCH-1: 已约 0/3 → 1/3，余 3 → 2",
+          "业务回显: 尚未办理预约 → P001 预约成功，SCH-1 占用 1 个号源"
+        ],
+        "ui": [
+          "详情栏显示张伟",
+          "排班面板 0/3 → 1/3，余号 3 → 2",
+          "接诊台选中 SCH-1，余号 2",
+          "全院余号 5 → 4"
+        ],
+        "source": "reception.ts:197-202 余量计算 / suspensions.scheduleId 跨排班子页共享",
+        "ok": true
+      },
+      {
+        "id": "F3",
+        "title": "重复挂号被拦截",
+        "actions": [
+          "SCH-1 预约 P001"
+        ],
+        "changes": [
+          "业务回显: P001 预约成功，SCH-1 占用 1 个号源 → P001 在本排班已有预约，不重复占号"
+        ],
+        "ui": [
+          "号源条与余号保持不变",
+          "业务回显提示重复预约被拒"
+        ],
+        "source": "tests/fixtures/mock.ts:653-666 重复办理拒绝",
+        "ok": true
+      },
+      {
+        "id": "F4",
+        "title": "满号拒绝：号源不可超卖",
+        "actions": [
+          "SCH-1 预约 P002",
+          "SCH-1 预约 P003",
+          "SCH-1 预约 P004"
+        ],
+        "changes": [
+          "SCH-1: 已约 1/3 → 3/3，余 2 → 0",
+          "业务回显: P001 在本排班已有预约，不重复占号 → SCH-1 号源已满，不能预约"
+        ],
+        "ui": [
+          "号源进度条填满，余号归零",
+          "全院余号只剩 SCH-2 的 2 个",
+          "满号回显号源已满"
+        ],
+        "source": "domain/reception.ts:168-214 remaining <= 0 → 号源已满",
+        "ok": true
+      },
+      {
+        "id": "F5",
+        "title": "停诊阻断新增业务",
+        "actions": [
+          "SCH-1 停诊",
+          "SCH-1 预约 P005"
+        ],
+        "changes": [
+          "SCH-1: 已约 3/3 → 3/3，余 0 → 0，停诊",
+          "业务回显: SCH-1 号源已满，不能预约 → SCH-1 已停诊，不能预约"
+        ],
+        "ui": [
+          "排班面板出现停诊标记，号源条变灰",
+          "新增预约被拒并回显停诊",
+          "已约 3/3 不变"
+        ],
+        "source": "domain/reception.ts:177-181 / scheduling/Substitution.vue:450-452",
+        "ok": true
+      },
+      {
+        "id": "F6",
+        "title": "退号释放号源",
+        "actions": [
+          "SCH-1 退号 P001"
+        ],
+        "changes": [
+          "SCH-1: 已约 3/3 → 2/3，余 0 → 1，停诊",
+          "业务回显: SCH-1 已停诊，不能预约 → P001 退号成功，SCH-1 释放 1 个号源"
+        ],
+        "ui": [
+          "号源进度条回退，余号 +1",
+          "Header 全院余号同步 +1",
+          "回显退号释放"
+        ],
+        "source": "tests/fixtures/mock.ts:800-818 退号 used-1 / unreturned",
+        "ok": true
+      },
+      {
+        "id": "F7",
+        "title": "切换排班接诊：一处 State，多处联动",
+        "actions": [
+          "科室 → 外科",
+          "接诊排班 → SCH-2",
+          "选中 P002"
+        ],
+        "changes": [
+          "ReceptionPage.department: \"\" → \"外科\"",
+          "records.selectedPatientId: \"P001\" → \"P002\"",
+          "suspensions.scheduleId: \"SCH-1\" → \"SCH-2\"",
+          "reception: SCH-1/BK-1 → SCH-2/BK-2"
+        ],
+        "ui": [
+          "接诊台选中 SCH-2 与余号 2",
+          "排班面板 suspensions.scheduleId = SCH-2",
+          "号源看板高亮 SCH-2",
+          "详情栏切到李娜"
+        ],
+        "source": "workflow-state.ts useReceptionSelection / Actual.vue:42、Substitution.vue:36 共享键",
+        "ok": true
+      }
+    ]
+  },
+  "seed": 20261130,
+  "total": 104,
+  "passed": 104,
+  "failed": 0,
+  "properties": [
+    "P1 State 字段 ↔ DOM 控件恒等",
+    "P2 表格行 = State 筛选分页结果",
+    "P3 重进视图不覆盖已有字段值",
+    "P4 清理后旧引用写入不回显",
+    "P5 权限锁定时按钮禁用且可离开",
+    "P6 跨视图 key 契约与前缀隔离"
+  ],
+  "style": {
+    "seed": 20261134,
+    "total": 21,
+    "passed": 21,
+    "failed": 0,
+    "properties": [
+      "S1 CSS token 与主题偏好一致",
+      "S2 一处 token 变化，三块面板全局联动",
+      "S3 visualStyle 驱动 html.dark / theme-dark-sidebar",
+      "S4 字号偏好驱动控件实际字号",
+      "S5 侧栏折叠驱动宽度与标签可见性",
+      "S6 样式属性不改变业务 State"
+    ],
+    "reason": "取证页自建深色 CSS 与原生 DOM；正式版走 Element Plus + @iamos/theme 的 --el-*/--his-* token + @iamos/his-ui",
+    "mirror": "token 名对齐正式版；@iamos/theme 共享包不在快照内，色值为代表性镜像"
+  },
+  "booking": {
+    "seed": 20261138,
+    "total": 17,
+    "passed": 17,
+    "failed": 0,
+    "properties": [
+      "B1 号源不超卖：0 ≤ 已约 ≤ 总量",
+      "B2 剩余号源守恒：剩余 = 总量 − 已约，且界面一致",
+      "B3 同一患者同一排班重复预约幂等",
+      "B4 停诊排班禁止预约，已约号源不变",
+      "B5 退号释放号源，未约退号幂等",
+      "B6 满号拒绝预约，且操作排班与共享引用一致"
+    ],
+    "anchors": [
+      "domain/reception.ts:168-214 remaining<=0 → 号源已满；停诊硬阻断",
+      "tests/fixtures/mock.ts:653-666 同 patientId+scheduleId 重复办理拒绝",
+      "tests/fixtures/mock.ts:753-773,800-818 成功后 used+1；退号 used-1",
+      "APIdoc/registration/scheduling.md:13,100 正式规则以服务端为准"
+    ],
+    "mirror": "号源容量为取证数据；生产前端只读服务端库存事实"
+  },
+  "mutant": {
+    "numRuns": 10,
+    "numShrinks": 4,
+    "counterexample": [
+      "403",
+      [
+        "page",
+        1
+      ],
+      "staleWrite",
+      "staleWrite"
+    ],
+    "mutantKeyword": "LATE-WRITE",
+    "realKeyword": ""
+  },
+  "scenes": [
+    "scene-01.webm",
+    "scene-02.webm",
+    "scene-03.webm",
+    "scene-04.webm",
+    "scene-05.webm",
+    "scene-06.webm"
+  ],
+  "note": "变异只存在于取证副本；真实源码未改。界面依据源码绑定关系复刻，非 HIS 生产页面"
+}

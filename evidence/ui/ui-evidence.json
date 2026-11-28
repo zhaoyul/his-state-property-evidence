@@ -1,0 +1,20 @@
+{
+  "scope": "挂号工作台 State 抽取改动：State 驱动真实界面变化的属性测试",
+  "sources": [
+    "src/stores/registration/workspace.ts",
+    "src/stores/registration/workflow-state.ts",
+    "src/ui/App.ts",
+    "src/ui/ui-property-runner.ts"
+  ],
+  "runner": "fast-check 生成界面操作序列，浏览器内真实 DOM 断言",
+  "seed": 20261129,
+  "total": 35,
+  "passed": 35,
+  "failed": 0,
+  "scenes": [
+    "scene-01.webm",
+    "scene-02.webm",
+    "scene-03.webm"
+  ],
+  "note": "界面绑定真实状态模块；非 HIS 生产页面验收"
+}

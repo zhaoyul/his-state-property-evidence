@@ -1,0 +1,32 @@
+{
+  "title": "挂号工作台 State 驱动真实界面变化",
+  "scenes": [
+    {
+      "title": "状态到界面的绑定",
+      "capture": "private-ui/scene-01.webm",
+      "lines": [
+        {"text": "这次验证真实界面随着 State 变化。", "audio": "tts/u1-1.wav", "start": 0.6},
+        {"text": "检索框、表格、分页和办理弹窗都绑定状态。", "audio": "tts/u1-2.wav", "start": 4.6},
+        {"text": "生成器将直接在界面上操作。", "audio": "tts/u1-3.wav", "start": 10.2}
+      ]
+    },
+    {
+      "title": "随机操作驱动的界面变化",
+      "capture": "private-ui/scene-02.webm",
+      "lines": [
+        {"text": "随机输入关键字，表格立刻按状态筛选。", "audio": "tts/u2-1.wav", "start": 0.6},
+        {"text": "翻页、选行、发起办理，界面同步变化。", "audio": "tts/u2-2.wav", "start": 8.0},
+        {"text": "身份切换和权限失效后，旧状态被清理。", "audio": "tts/u2-3.wav", "start": 14.5}
+      ]
+    },
+    {
+      "title": "结果与点评",
+      "capture": "private-ui/scene-03.webm",
+      "lines": [
+        {"text": "三十五步界面断言全部通过。", "audio": "tts/u3-1.wav", "start": 0.6},
+        {"text": "State 确实驱动了可见的界面变化。", "audio": "tts/u3-2.wav", "start": 5.0},
+        {"text": "边界是，这不是完整 HIS 生产验收。", "audio": "tts/u3-3.wav", "start": 9.0}
+      ]
+    }
+  ]
+}

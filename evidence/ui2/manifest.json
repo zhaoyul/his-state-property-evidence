@@ -1,0 +1,40 @@
+{
+  "title": "属性变化驱动界面 · 挂号工作台 State",
+  "scenes": [
+    {
+      "title": "属性与真实流程",
+      "capture": "private-ui2/scene-01.webm",
+      "lines": [
+        {"text": "这不是样例测试，而是属性测试。", "audio": "tts/v1-1.wav", "start": 0.6},
+        {"text": "六条不变式绑定真实页面字段。", "audio": "tts/v1-2.wav", "start": 4.4},
+        {"text": "三视图共享同一个工作台状态。", "audio": "tts/v1-3.wav", "start": 8.2}
+      ]
+    },
+    {
+      "title": "随机探索：属性变化驱动界面",
+      "capture": "private-ui2/scene-02.webm",
+      "lines": [
+        {"text": "生成器随机改变检索、分页和办理状态。", "audio": "tts/v2-1.wav", "start": 0.6},
+        {"text": "状态字段变化，界面同步跟着变化。", "audio": "tts/v2-2.wav", "start": 6.2},
+        {"text": "一百零四步，六条属性全部成立。", "audio": "tts/v2-3.wav", "start": 11.0}
+      ]
+    },
+    {
+      "title": "变异注入与自动缩小",
+      "capture": "private-ui2/scene-03.webm",
+      "lines": [
+        {"text": "现在在取证副本里注入一个缺陷。", "audio": "tts/v3-1.wav", "start": 0.6},
+        {"text": "属性失败，自动缩小到四步反例。", "audio": "tts/v3-2.wav", "start": 5.2},
+        {"text": "旧筛选回显，真实实现没有这个问题。", "audio": "tts/v3-3.wav", "start": 8.8}
+      ]
+    },
+    {
+      "title": "结论与边界",
+      "capture": "private-ui2/scene-04.webm",
+      "lines": [
+        {"text": "属性测试的价值是找到没想过的路径。", "audio": "tts/v4-1.wav", "start": 0.6},
+        {"text": "变异只在副本，真实源码未改。建议固化进持续集成。", "audio": "tts/v4-2.wav", "start": 4.8}
+      ]
+    }
+  ]
+}
